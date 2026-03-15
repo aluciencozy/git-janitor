@@ -11,6 +11,7 @@ const execAsync = promisify(exec);
 
 export async function getBranchAge(branchName: string): Promise<string> {
   try {
+    // Use git log to get the age of the last commit on the branch
     const { stdout } = await execAsync(`git log -1 --format="%cr" ${branchName}`);
     return stdout.trim();
   } catch (error) {
@@ -45,4 +46,18 @@ export async function getLocalBranches(): Promise<Branch[] | undefined> {
   } catch (error) {
     console.error('Error fetching local branches:', error);
   }
+}
+
+export async function deleteBranches(branches: string[]) {
+  const failedDeletions: string[] = [];
+
+  for (const branch of branches) {
+    try {
+      await execAsync(`git branch -d ${branch}`);
+    } catch (error) {
+      failedDeletions.push(branch);
+    }
+  }
+
+  return failedDeletions;
 }
