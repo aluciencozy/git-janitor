@@ -3,6 +3,8 @@
 import { intro, outro, select, isCancel } from '@clack/prompts';
 import pc from 'picocolors';
 
+import { getLocalBranches } from '../src/git.js';
+
 async function main() {
   // Clear the terminal and start the UI
   console.clear();
@@ -28,6 +30,11 @@ async function main() {
 
   if (action === 'clean') {
     console.log(pc.yellow('\nScanning git history... (Mocking this for now)\n'));
+  }
+
+  if (action === 'view') {
+    const branches = await getLocalBranches();
+    console.log(branches);
   }
 
   outro(pc.green('All done! Your repository is spotless.'));
