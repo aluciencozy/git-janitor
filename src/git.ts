@@ -1,26 +1,47 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 
+interface Branch {
+  name: string;
+  active: boolean;
+  age: string;
+}
+
 const execAsync = promisify(exec);
 
-export async function getLocalBranches(): Promise<{ name: string, active: boolean }[] | undefined> {
+export async function getBranchAge(branchName: string): Promise<string> {
+  try {
+    const { stdout } = await execAsync(`git log -1 --format="%cr" ${branchName}`);
+    return stdout.trim();
+  } catch (error) {
+    return 'unknown age'; 
+  }
+}
+
+export async function getLocalBranches(): Promise<Branch[] | undefined> {
   try {
     const { stdout } = await execAsync("git branch");
 
-    const branches = stdout
-      .split('\n')
-      .map((branch) => {
-        const isSelected = branch.trim().startsWith('*');
-        const cleanName = branch.replace('*', '').trim();
+    // Split text and remove empty junk lines
+    const rawLines = stdout.split('\n').filter(line => line.trim() !== '');
 
-        return {
-          name: cleanName,
-          active: isSelected
-        };
-      })
-      .filter(branch => branch.name !== '');
+    // Map over lines, parse them, and fetch ages
+    const branchPromises = rawLines.map(async (line) => {
+      const isSelected = line.trim().startsWith('*');
+      const cleanName = line.replace('*', '').trim();
+      
+      const branchAge = await getBranchAge(cleanName);
 
-    return branches;
+      return {
+        name: cleanName,
+        active: isSelected,
+        age: branchAge
+      };
+    });
+
+    // Wait for all branch age fetches then return the array of branches
+    return await Promise.all(branchPromises);
+    
   } catch (error) {
     console.error('Error fetching local branches:', error);
   }
