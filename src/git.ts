@@ -77,7 +77,7 @@ export async function deleteRemoteBranches(branches: string[]): Promise<string[]
 
 export async function getBranchGraph(): Promise<string> {
   try {
-    const { stdout } = await execAsync("git log --graph --oneline --all --decorate --color=always");
+    const { stdout } = await execAsync("git log --graph --oneline --all --decorate --color=always -n 10");
     return stdout.trim();
   } catch (error) {
     return 'Could not generate branch graph. Ensure you are in a Git repository.';

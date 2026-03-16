@@ -2,12 +2,15 @@
 
 import { intro, outro, select, isCancel, multiselect, confirm, spinner } from '@clack/prompts';
 import pc from 'picocolors';
+import figlet from 'figlet';
 
 import { getLocalBranches, deleteBranches, getBranchGraph, getMergedBranches, deleteRemoteBranches, hasRemoteOrigin, checkoutBranch } from '../src/git.js';
 
 async function main() {
   console.clear();
-  intro(pc.bgCyan(pc.black(' Git Janitor: Spring Cleaning ')));
+
+  console.log(pc.magenta(figlet.textSync('Git Janitor', { font: 'Standard' })));
+  intro(pc.bgCyan(pc.black(' Spring Cleaning ')));
 
   let keepRunning = true;
 
