@@ -127,3 +127,13 @@ export async function hasRemoteOrigin(): Promise<boolean> {
     return false;
   }
 }
+
+export async function checkoutBranch(branch: string): Promise<boolean> {
+  try {
+    await execAsync(`git checkout ${branch}`);
+    return true;
+  } catch (error) {
+    console.log("Error: Your local changes would be overwritten by checkout. Please commit or stash your changes before switching branches.");
+    return false;
+  }
+}

@@ -3,7 +3,7 @@
 import { intro, outro, select, isCancel, multiselect, confirm, spinner } from '@clack/prompts';
 import pc from 'picocolors';
 
-import { getLocalBranches, deleteBranches, getBranchGraph, getMergedBranches, deleteRemoteBranches, hasRemoteOrigin } from '../src/git.js';
+import { getLocalBranches, deleteBranches, getBranchGraph, getMergedBranches, deleteRemoteBranches, hasRemoteOrigin, checkoutBranch } from '../src/git.js';
 
 async function main() {
   console.clear();
@@ -19,6 +19,7 @@ async function main() {
         { value: 'soft', label: 'Soft Delete Branches' },
         { value: 'force', label: 'Force Delete Branches' },
         { value: 'view', label: 'View active branches' },
+        { value: 'checkout', label: 'Switch branches' },
         { value: 'exit', label: 'Exit' }
       ],
     });
@@ -173,6 +174,49 @@ async function main() {
         message: 'Press Enter to return to the main menu',
         options: [{ value: 'back', label: 'Go Back' }]
       });
+    }
+
+    if (action === 'checkout') {
+      const branches = await getLocalBranches();
+
+      if (!branches) {
+        console.log(pc.red('There was an error fetching your local branches :('));
+        continue;
+      }
+      
+      const inactiveBranches = branches
+        .filter((branch) => !branch.active && branch.name !== 'main' && branch.name !== 'master')
+        .map((branch) => {
+          return {
+            value: branch.name,
+            label: branch.name,
+            hint: `Last commit was ${branch.age}`
+          }
+        });
+
+      if (inactiveBranches.length === 0) {
+        console.log(pc.green('There are no branches to switch to! Returning to menu.'));
+        continue;
+      }
+      
+      const branchToCheckout = await select({
+        message: 'Which branch would you like to switch to?',
+        options: inactiveBranches,
+      });
+
+      if (isCancel(branchToCheckout)) {
+        console.log(pc.gray('Branch unchanged. Returning to menu.'));
+        continue;
+      }
+
+      if (branchToCheckout) {
+        const success = await checkoutBranch(branchToCheckout);
+        if (!success) {
+          console.log(pc.red('Failed to switch branches.'));
+        } else {
+          console.log(pc.green(`Successfully switched to branch ${branchToCheckout}!`));
+        }
+      }
     }
   }
 
