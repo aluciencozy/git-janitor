@@ -1,5 +1,5 @@
 {
-  "name": "git-janitor",
+  "name": "@aluciencozy/git-janitor",
   "version": "1.0.0",
   "description": "An interactive CLI tool to clean up your local and remote Git branches.",
   "scripts": {
