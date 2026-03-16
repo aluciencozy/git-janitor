@@ -61,3 +61,12 @@ export async function deleteBranches(branches: string[]) {
 
   return failedDeletions;
 }
+
+export async function getBranchGraph(): Promise<string> {
+  try {
+    const { stdout } = await execAsync("git log --graph --oneline --all --decorate --color=always");
+    return stdout.trim();
+  } catch (error) {
+    return 'Could not generate branch graph. Ensure you are in a Git repository.';
+  }
+}

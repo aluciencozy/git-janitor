@@ -3,51 +3,50 @@
 import { intro, outro, select, isCancel, multiselect, confirm, spinner } from '@clack/prompts';
 import pc from 'picocolors';
 
-import { getLocalBranches, deleteBranches } from '../src/git.js';
+import { getLocalBranches, deleteBranches, getBranchGraph } from '../src/git.js';
 
 async function main() {
-  // Clear the terminal and start the UI
   console.clear();
-  
-  // intro() prints a styled header
   intro(pc.bgCyan(pc.black(' Git Janitor: Spring Cleaning ')));
 
-  // select() creates an interactive menu navigated with arrow keys
-  const action = await select({
-    message: 'What would you like to do?',
-    options: [
-      { value: 'clean', label: 'Clean up merged branches' },
-      { value: 'view', label: 'View active branches' },
-      { value: 'exit', label: 'Exit' }
-    ],
-  });
+  let keepRunning = true;
 
-  // Handle Ctrl+C gracefully
-  if (isCancel(action) || action === 'exit') {
-    outro(pc.gray('Exiting gracefully. See ya!'));
-    process.exit(0);
-  }
+  while (keepRunning) {
+    const action = await select({
+      message: 'What would you like to do?',
+      options: [
+        { value: 'clean', label: 'Clean up merged branches' },
+        { value: 'view', label: 'View active branches' },
+        { value: 'exit', label: 'Exit' }
+      ],
+    });
 
-  if (action === 'clean') {
-    const branches = await getLocalBranches();
+    if (isCancel(action) || action === 'exit') {
+      keepRunning = false;
+      continue;
+    }
 
-    if (!branches) {
-      outro(pc.red('There was an error fetching your local branches :('));
-      process.exit(0);
-    } else {
+    if (action === 'clean') {
+      const branches = await getLocalBranches();
+
+      if (!branches) {
+        console.log(pc.red('There was an error fetching your local branches :('));
+        continue;
+      } 
+      
       const inactiveBranches = branches
         .filter((branch) => !branch.active)
         .map((branch) => {
-        return {
-          value: branch.name,
-          label: branch.name,
-          hint: `Last commit was ${branch.age} ago`
-        }
-      });
+          return {
+            value: branch.name,
+            label: branch.name,
+            hint: `Last commit was ${branch.age} ago`
+          }
+        });
 
       if (inactiveBranches.length === 0) {
-        outro(pc.green('No inactive branches found! Your repo is already clean.'));
-        process.exit(0);
+        console.log(pc.green('No inactive branches found! Your repo is already clean.'));
+        continue;
       }
 
       const branchesToDelete = await multiselect({
@@ -57,8 +56,8 @@ async function main() {
       });
 
       if (isCancel(branchesToDelete)) {
-        outro(pc.gray('No branches were harmed. Exiting gracefully.'));
-        process.exit(0);
+        console.log(pc.gray('No branches were harmed. Returning to menu.'));
+        continue;
       }
 
       const isSure = await confirm({
@@ -81,14 +80,19 @@ async function main() {
         console.log(pc.green('Phew, crisis averted.'));
       }
     }
+
+    if (action === 'view') {
+      const graph = await getBranchGraph();
+      console.log('\n' + graph + '\n');
+      
+      await select({
+        message: 'Press Enter to return to the main menu',
+        options: [{ value: 'back', label: 'Go Back' }]
+      });
+    }
   }
 
-  if (action === 'view') {
-    const branches = await getLocalBranches();
-    console.log(branches);
-  }
-
-  outro(pc.green('All done! Your repository is spotless.'));
+  outro(pc.gray('Exiting gracefully. See ya!'));
 }
 
 main().catch(console.error);
