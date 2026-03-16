@@ -47,12 +47,26 @@ export async function getLocalBranches(): Promise<Branch[] | undefined> {
   }
 }
 
-export async function deleteBranches(branches: string[]) {
+export async function deleteBranches(branches: string[], force: boolean = false): Promise<string[]> {
   const failedDeletions: string[] = [];
 
   for (const branch of branches) {
     try {
-      await execAsync(`git branch -d ${branch}`);
+      await execAsync(`git branch -${force ? 'D' : 'd'} ${branch}`);
+    } catch (error) {
+      failedDeletions.push(branch);
+    }
+  }
+
+  return failedDeletions;
+}
+
+export async function deleteRemoteBranches(branches: string[]): Promise<string[]> {
+  const failedDeletions: string[] = [];
+
+  for (const branch of branches) {
+    try {
+      await execAsync(`git push origin --delete ${branch}`);
     } catch (error) {
       failedDeletions.push(branch);
     }
@@ -102,5 +116,14 @@ export async function getMergedBranches(): Promise<string[] | undefined> {
       );
   } catch (error) {
     console.error('Error fetching merged branches:', error);
+  }
+}
+
+export async function hasRemoteOrigin(): Promise<boolean> {
+  try {
+    const { stdout } = await execAsync('git remote');
+    return stdout.includes('origin');
+  } catch {
+    return false;
   }
 }

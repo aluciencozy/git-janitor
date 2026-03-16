@@ -3,7 +3,7 @@
 import { intro, outro, select, isCancel, multiselect, confirm, spinner } from '@clack/prompts';
 import pc from 'picocolors';
 
-import { getLocalBranches, deleteBranches, getBranchGraph, getMergedBranches } from '../src/git.js';
+import { getLocalBranches, deleteBranches, getBranchGraph, getMergedBranches, deleteRemoteBranches, hasRemoteOrigin } from '../src/git.js';
 
 async function main() {
   console.clear();
@@ -16,7 +16,8 @@ async function main() {
       message: 'What would you like to do?',
       options: [
         { value: 'prune', label: 'Auto Clean Merged Branches' },
-        { value: 'clean', label: 'Clean up Branches' },
+        { value: 'soft', label: 'Soft Delete Branches' },
+        { value: 'force', label: 'Force Delete Branches' },
         { value: 'view', label: 'View active branches' },
         { value: 'exit', label: 'Exit' }
       ],
@@ -55,6 +56,29 @@ async function main() {
 
         if (failedDeletions.length > 0) {
           s.stop(pc.red(`Failed to delete the following branches: ${failedDeletions.join(', ')}. Please check if they are fully merged and try again.`));
+
+          const successfullyDeleted = mergedBranches.filter(branch => !failedDeletions.includes(branch));
+          const hasOrigin = await hasRemoteOrigin();
+
+          if (hasOrigin && successfullyDeleted.length > 0) {
+            const syncRemote = await confirm({
+              message: `Do you also want to delete these ${successfullyDeleted.length} branches from the remote repository (origin)?`,
+              initialValue: false,
+            })
+
+            if (syncRemote) {
+              const s2 = spinner();
+              s2.start('Deleting branches from remote...');
+
+              const failedRemote = await deleteRemoteBranches(successfullyDeleted);
+
+              if (failedRemote.length > 0) {
+                s2.stop(pc.red(`Failed to delete the following remote branches: ${failedRemote.join(', ')}.`));
+              } else {
+                s2.stop('Remote branch deletion complete!');
+              }
+            }
+          }
         } else {
           s.stop('Branch deletion complete!');
         }
@@ -63,7 +87,7 @@ async function main() {
       }
     }
 
-    if (action === 'clean') {
+    if (action === 'soft' || action === 'force') {
       const branches = await getLocalBranches();
 
       if (!branches) {
@@ -72,7 +96,7 @@ async function main() {
       } 
       
       const inactiveBranches = branches
-        .filter((branch) => !branch.active)
+        .filter((branch) => !branch.active && branch.name !== 'main' && branch.name !== 'master')
         .map((branch) => {
           return {
             value: branch.name,
@@ -106,12 +130,35 @@ async function main() {
         const s = spinner();
         s.start('Deleting branches...');
 
-        const failedDeletions = await deleteBranches(branchesToDelete);
+        const failedDeletions = await deleteBranches(branchesToDelete, action === 'force');
 
         if (failedDeletions.length > 0) {
-          s.stop(pc.red(`Failed to delete the following branches: ${failedDeletions.join(', ')}. Please check if they are fully merged and try again.`));
+          s.stop(pc.red(`Failed to delete the following branches: ${failedDeletions.join(', ')}.`));
         } else {
           s.stop('Branch deletion complete!');
+        }
+
+        const successfullyDeleted = branchesToDelete.filter(branch => !failedDeletions.includes(branch));
+        const hasOrigin = await hasRemoteOrigin();
+
+        if (hasOrigin && successfullyDeleted.length > 0) {
+          const syncRemote = await confirm({
+            message: `Do you also want to delete these ${successfullyDeleted.length} branches from the remote repository (origin)?`,
+            initialValue: false,
+          })
+
+          if (syncRemote) {
+            const s2 = spinner();
+            s2.start('Deleting branches from remote...');
+
+            const failedRemote = await deleteRemoteBranches(successfullyDeleted);
+
+            if (failedRemote.length > 0) {
+              s2.stop(pc.red(`Failed to delete the following remote branches: ${failedRemote.join(', ')}.`));
+            } else {
+              s2.stop('Remote branch deletion complete!');
+            }
+          }
         }
       } else {
         console.log(pc.green('Phew, crisis averted.'));
