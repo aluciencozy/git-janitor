@@ -15,14 +15,14 @@ Stop typing out endless `git branch -d` commands. Git Janitor provides a beautif
 You can install Git Janitor globally on your machine using npm:
 
 ```
-npm install -g git-janitor
+npm install -g @aluciencozy/git-janitor
 ```
 
 ### Run without installing (npx)
 If you prefer not to install it globally, you can run it instantly using npx:
 
 ```
-npx git-janitor
+npx @aluciencozy/git-janitor
 ```
 
 ## Usage
