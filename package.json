@@ -1,14 +1,25 @@
 {
   "name": "git-janitor",
   "version": "1.0.0",
-  "description": "",
-  "main": "dist/src/index.js",
+  "description": "An interactive CLI tool to clean up your local and remote Git branches.",
   "scripts": {
     "build": "tsc",
-    "start": "npm run build && node ./dist/bin/cli.js"
+    "start": "npm run build && node ./dist/bin/cli.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src bin"
   },
-  "keywords": [],
-  "author": "",
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "git",
+    "cli",
+    "tool",
+    "branch",
+    "clean",
+    "janitor"
+  ],
+  "author": "Alex L. Cosentino",
   "license": "ISC",
   "type": "module",
   "bin": {
@@ -20,8 +31,12 @@
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/figlet": "^1.7.0",
     "@types/node": "^25.5.0",
-    "typescript": "^5.9.3"
+    "eslint": "^10.0.3",
+    "globals": "^17.4.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.1"
   }
 }

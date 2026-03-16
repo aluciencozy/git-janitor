@@ -14,7 +14,7 @@ export async function getBranchAge(branchName: string): Promise<string> {
     // Use git log to get the age of the last commit on the branch
     const { stdout } = await execAsync(`git log -1 --format="%cr" ${branchName}`);
     return stdout.trim();
-  } catch (error) {
+  } catch {
     return 'unknown age'; 
   }
 }
@@ -53,7 +53,7 @@ export async function deleteBranches(branches: string[], force: boolean = false)
   for (const branch of branches) {
     try {
       await execAsync(`git branch -${force ? 'D' : 'd'} ${branch}`);
-    } catch (error) {
+    } catch {
       failedDeletions.push(branch);
     }
   }
@@ -67,7 +67,7 @@ export async function deleteRemoteBranches(branches: string[]): Promise<string[]
   for (const branch of branches) {
     try {
       await execAsync(`git push origin --delete ${branch}`);
-    } catch (error) {
+    } catch {
       failedDeletions.push(branch);
     }
   }
@@ -79,7 +79,7 @@ export async function getBranchGraph(): Promise<string> {
   try {
     const { stdout } = await execAsync("git log --graph --oneline --all --decorate --color=always -n 10");
     return stdout.trim();
-  } catch (error) {
+  } catch {
     return 'Could not generate branch graph. Ensure you are in a Git repository.';
   }
 }
@@ -132,7 +132,7 @@ export async function checkoutBranch(branch: string): Promise<boolean> {
   try {
     await execAsync(`git checkout ${branch}`);
     return true;
-  } catch (error) {
+  } catch {
     return false;
   }
 }
