@@ -185,7 +185,7 @@ async function main() {
       }
       
       const inactiveBranches = branches
-        .filter((branch) => !branch.active && branch.name !== 'main' && branch.name !== 'master')
+        .filter((branch) => !branch.active)
         .map((branch) => {
           return {
             value: branch.name,
@@ -205,17 +205,19 @@ async function main() {
       });
 
       if (isCancel(branchToCheckout)) {
-        console.log(pc.gray('Branch unchanged. Returning to menu.'));
+        console.log(pc.gray('Staying put. Returning to menu.'));
         continue;
       }
 
-      if (branchToCheckout) {
-        const success = await checkoutBranch(branchToCheckout);
-        if (!success) {
-          console.log(pc.red('Failed to switch branches.'));
-        } else {
-          console.log(pc.green(`Successfully switched to branch ${branchToCheckout}!`));
-        }
+      const s = spinner();
+      s.start(`Switching to branch ${branchToCheckout}...`);
+
+      const success = await checkoutBranch(branchToCheckout);
+
+      if (success) {
+        s.stop(pc.green(`Successfully switched to branch ${branchToCheckout}!`));
+      } else {
+        s.stop(pc.red('Failed to switch branches. Please ensure you have committed or stashed your changes before trying to switch branches.'));
       }
     }
   }
